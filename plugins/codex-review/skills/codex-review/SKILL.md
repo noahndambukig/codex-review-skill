@@ -1,13 +1,15 @@
 ---
 name: codex-review
-description: Send the current implementation plan to Codex for an independent review, show the findings numbered, and let the user accept all, handpick, or reject them before revising the plan. Use when the user says "have codex review this", "codex review", "get a second opinion on the plan", or asks to run another review round.
-allowed-tools: Bash(${CLAUDE_SKILL_DIR}/run-codex.sh *) Read Write Edit AskUserQuestion
+description: Send the current implementation plan to Codex for an independent review, show the findings numbered, weigh each one with your own judgment (agree, disagree, or route genuine design decisions to the user), then revise the plan. Use when the user says "have codex review this", "codex review", "get a second opinion on the plan", or asks to run another review round.
+allowed-tools: Bash(${CLAUDE_SKILL_DIR}/run-codex.sh *) Read Grep Glob Write Edit AskUserQuestion
 ---
 
 # Codex plan review
 
 Run one review round on an implementation plan. Follow these steps in order.
-Do not skip step 4 — the picker is the point of this skill.
+Do not skip steps 4-5 — applying your own judgment to each point, and handing
+genuine design decisions to the user, is the point of this skill. You are not a
+relay for Codex; you are a reviewer of its review.
 
 ## 1. Make sure the plan is on disk
 
@@ -56,48 +58,75 @@ Print them verbatim. Do not summarise, merge, reorder, or editorialise — the
 user is about to select by number, and the numbers must match the file.
 If Codex returned no findings, say the plan passed and stop here.
 
-## 4. Ask what to do with them
+## 4. Assess each finding with your own judgment
 
-Call **AskUserQuestion** with a single question, `multiSelect: false`:
+Before touching the plan, judge every finding yourself against the actual plan
+and repository. Verify the checkable ones — read or grep the code the point
+refers to; do not agree or disagree from assumption. Sort each into exactly one:
 
-- question: `What should I do with these?`
+- **Agree** — a real inaccuracy, missing step, or risk you can confirm. You
+  intend to apply it.
+- **Disagree** — Codex is wrong, the concern is already handled, or it does not
+  apply here. You intend to skip it; hold a one-line reason.
+- **Design decision** — not a correctness issue but a judgment call about scope,
+  tradeoffs, or preference. This is the user's to make, not yours.
+
+Print your verdict beside each number so Codex's point and your take sit side by
+side. Be willing to disagree with Codex — a fresh reviewer overreaches, and
+catching that is exactly your job.
+
+## 5. Decide — and hand design decisions to the user
+
+The **Design decision** findings are not yours to settle. For each, call
+**AskUserQuestion** with the concrete choices for that decision — typically
+`Apply Codex's point`, `Keep the plan as is`, plus any sensible middle option.
+If you have a recommendation, make it the first option and mark it
+`(Recommended)`.
+
+For the **Agree** / **Disagree** findings, state your recommendation plainly:
+the numbers you will apply, and the numbers you will skip with their one-line
+reasons. Then give the user the final say.
+
+Batch this into as few AskUserQuestion calls as possible — put the design
+decisions and one overall question in a single call when they fit (max 4
+questions per call; use more rounds only if there are more). The overall
+question:
+
+- question: `Apply my recommendations, or adjust?`
 - header: `Review` (12 chars max)
 - options:
-  - `Agree with all` — apply every point
-  - `Handpick` — choose which points to apply
-  - `Reject all` — discard the review, leave the plan as is
+  - `Apply recommendations` — apply what you agreed with, skip what you disagreed with
+  - `Handpick` — the user picks the numbers instead
+  - `Reject all` — change nothing
 
-An `Other` option is appended automatically. If the user types numbers into it
-(`2, 5, 7`), treat that as a handpick selection and skip step 5.
-
-## 5. If they chose Handpick
-
-Ask in plain text: `Which numbers?` — nothing fancy, no second picker. On a
-phone the keyboard is already open, and typing `1, 2, 5` is faster than
-tapping through batched multi-selects.
-
-Accept ranges and mixed formats (`1,2,5` / `1 2 5` / `1-3, 6`).
+If they choose `Handpick` (or type numbers into `Other`, e.g. `2, 5, 7`), ask in
+plain text `Which numbers?` and accept ranges and mixed formats (`1,2,5` /
+`1 2 5` / `1-3, 6`). The user's choices override your recommendations.
 
 ## 6. Revise and record the dispositions
 
-Rewrite the plan file addressing only the selected findings. Then report back:
+Rewrite the plan file addressing the findings you agreed on plus any design
+decisions the user chose to apply — nothing you disagreed with or the user
+declined. Then report back:
 
 - which numbers you applied, and what changed in the plan for each
-- which numbers you deliberately ignored, listed by number and title
+- which numbers you skipped, by number and title, with the reason (your
+  disagreement, or the user's call)
 
-Do not quietly fix something they rejected. If applying a selected point would
+Do not quietly fix something that was rejected. If applying a point would
 break the plan, say so instead of applying it.
 
-If they chose `Reject all`, change nothing and say so.
+If everything was rejected, change nothing and say so.
 
 Then append the disposition of every finding this round to the ledger at
 `.review/<plan-stem>/ledger.md` (create it if missing). One line per finding —
 this is what stops a future round from re-raising a point you already ruled out,
-so the REJECTED reason matters most:
+so the REJECTED reason matters most. Record who decided (your judgment vs. the
+user's design-decision call), since that context is what a future round needs:
 
 ```
-Round N · #K · <severity> · "<short title>" · APPLIED — <what changed>
-Round N · #K · <severity> · "<short title>" · REJECTED — <why not>
+Round N · #K · <severity> · "<short title>" · APPLIED — <what changed> [you agreed | user chose]
+Round N · #K · <severity> · "<short title>" · REJECTED — <why not> [you disagreed | user declined]
 ```
 
 `<plan-stem>` is the plan filename without extension (`PLAN.md` → `PLAN`).

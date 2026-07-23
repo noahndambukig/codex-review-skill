@@ -2,6 +2,8 @@
 
 A [Claude Code](https://code.claude.com) skill that runs iterative [Codex](https://github.com/openai/codex) reviews of an **implementation plan** (not code). Each round returns numbered findings; you accept all, handpick, or reject them, and Claude revises the plan.
 
+**Made for remote control.** Because a review is a single `/codex-review` away, you don't need to be at your desk to get a second model's eyes on a plan. Fire it from your phone while you're out — kick off a round, read the numbered findings, and reply with the ones you want applied. Your plan keeps converging over a coffee break, on the train, wherever you are, without opening a laptop.
+
 Its distinguishing feature: **per-plan review history**. Every round is recorded to disk with the disposition of each finding (applied or rejected, with your reasoning). Later rounds feed that history back to Codex, so the review *converges* instead of a fresh reviewer re-raising points you already ruled out.
 
 ## What it does
@@ -17,7 +19,7 @@ History is scoped per plan under `.review/<plan-stem>/` (`round-N.md` + `ledger.
 ## Prerequisites
 
 - **Claude Code** (`/plugin` support for the plugin install route).
-- **[Codex CLI](https://github.com/openai/codex)** on your `PATH` — the skill shells out to `codex exec`. It errors clearly if missing.
+- **[Codex CLI](https://github.com/openai/codex)** installed, **logged in**, and on your `PATH` — the skill shells out to `codex exec`, so you must have run `codex login` (or otherwise authenticated) beforehand. It errors clearly if the binary is missing.
 - **Bash** — `run-codex.sh` is a bash script. Native on macOS/Linux; on Windows it runs through Claude Code's Bash tool.
 
 ## Install
