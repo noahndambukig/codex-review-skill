@@ -1,0 +1,10 @@
+{
+  "name": "codex-review",
+  "description": "Iterative Codex review of an implementation plan: numbered findings, an accept/handpick/reject picker, and per-plan review history so repeated rounds converge instead of re-litigating settled points.",
+  "author": {
+    "name": "noahndambukig"
+  },
+  "repository": "https://github.com/noahndambukig/codex-review-skill",
+  "license": "MIT",
+  "keywords": ["codex", "code-review", "planning", "review"]
+}

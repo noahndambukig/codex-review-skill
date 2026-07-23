@@ -1,0 +1,5 @@
+# Review history and plan files the skill generates in a *consumer's* repo.
+# Listed here so contributors testing the skill in-place don't commit their runs.
+.review/
+PLAN.md
+PLAN-*.md

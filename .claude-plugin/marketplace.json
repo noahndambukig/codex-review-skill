@@ -1,0 +1,14 @@
+{
+  "name": "codex-review-marketplace",
+  "owner": {
+    "name": "noahndambukig",
+    "url": "https://github.com/noahndambukig/codex-review-skill"
+  },
+  "plugins": [
+    {
+      "name": "codex-review",
+      "source": "./plugins/codex-review",
+      "description": "Iterative Codex review of an implementation plan with a numbered accept/handpick/reject picker and per-plan review history."
+    }
+  ]
+}
